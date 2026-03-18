@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registro de Multas</title>
+<style>
+body { font-family: Arial; background:#f4f6f9; padding:20px; }
+.container { max-width:900px; margin:auto; background:white; padding:20px; border-radius:12px; box-shadow:0 4px 10px rgba(0,0,0,0.1); }
+h1{text-align:center;}
+select,input,button{padding:8px;margin:5px;border-radius:8px;}
+button{background:#681c7c;color:white;border:none;cursor:pointer;}
+button:hover{background:#681c7c;}
+.delete-btn{background:#884299;}
+.delete-btn:hover{background:#a770b2;}
+table{width:100%;margin-top:15px;border-collapse:collapse;}
+th,td{border:1px solid #ddd;padding:8px;text-align:center;}
+th{background:#c493c3;color:white;}
+.total{margin-top:20px;font-weight:bold;}
+.pagado{color:green;font-weight:bold;}
+.no-pagado{color:red;font-weight:bold;}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h1>Registro de Multas</h1>
+
+<select id="persona">
+<option>Fernanda Arribasplata</option><option>Fabrizio Céspedes</option><option>Emerson Chaupe</option><option>Giancarlo Cueva</option><option>Luana Culqui</option>
+<option>Katy Diaz</option><option>Shirley Esquén</option><option>Almendra Grau</option><option>Fabricio Intor</option><option>Adriano Ipanaqué</option>
+<option>Luciana Medina</option><option>Esmeralda Mendoza</option><option>Camila Muñoz</option><option>Francis Oblitas</option><option>Lia Ocón</option>
+<option>Luz Quiliche</option><option>Mathias Ramos</option><option>Carlos Rodriguez</option><option>Diego Rodriguez</option><option>Daniel Sánchez</option><option>Fabiana Tavera</option>
+</select>
+
+<select id="tipo">
+<option value="1">Pago por tardanza - 1 sol</option>
+<option value="1">Faltas de respeto - 1 sol</option>
+<option value="2">Mal uniformado - 2 soles</option>
+<option value="5">No trajo material - 5 soles</option>
+<option value="5">No hizo tarea - 5 soles</option>
+<option value="3">Mala higiene - 3 soles</option>
+</select>
+
+<input type="date" id="fecha">
+<button onclick="agregarMulta()">Agregar</button>
+
+<table>
+<thead>
+<tr>
+<th>Persona</th><th>Falta</th><th>Fecha</th><th>Monto</th><th>Pagado</th><th>Acción</th>
+</tr>
+</thead>
+<tbody id="tabla"></tbody>
+</table>
+
+<div class="total" id="totalesPersonas"></div>
+<div class="total" id="totalGeneral"></div>
+</div>
+
+<script>
+let multas = JSON.parse(localStorage.getItem('multas')) || [];
+
+function guardarDatos(){ localStorage.setItem('multas', JSON.stringify(multas)); }
+
+function agregarMulta(){
+  let persona=document.getElementById('persona').value;
+  let tipoSelect=document.getElementById('tipo');
+  let tipoTexto=tipoSelect.options[tipoSelect.selectedIndex].text;
+  let monto=parseInt(tipoSelect.value);
+  let fecha=document.getElementById('fecha').value;
+
+  if(!fecha){ alert('Selecciona una fecha'); return; }
+
+  multas.push({ persona,tipoTexto,fecha,monto,pagado:false });
+  guardarDatos(); mostrarTabla();
+}
+
+function eliminarMulta(index){
+  if(confirm('¿Eliminar multa?')){
+    multas.splice(index,1);
+    guardarDatos(); mostrarTabla();
+  }
+}
+
+function togglePagado(index){
+  multas[index].pagado = !multas[index].pagado;
+  guardarDatos(); mostrarTabla();
+}
+
+function mostrarTabla(){
+  let tabla=document.getElementById('tabla');
+  tabla.innerHTML='';
+
+  let totales={}; let pendientes={}; let totalGeneral=0; let totalPendienteGeneral=0;
+
+  multas.forEach((m,index)=>{
+    let row=document.createElement('tr');
+
+    let estado = m.pagado ? '<span class="pagado">Pagado</span>' : '<span class="no-pagado">Pendiente</span>';
+
+    row.innerHTML=`
+      <td>${m.persona}</td>
+      <td>${m.tipoTexto}</td>
+      <td>${m.fecha}</td>
+      <td>S/ ${m.monto}</td>
+      <td>${estado}<br><input type="checkbox" ${m.pagado?'checked':''}></td>
+      <td></td>
+    `;
+
+    // checkbox
+    row.querySelector('input').onchange=()=>togglePagado(index);
+
+    // botón eliminar
+    let btn=document.createElement('button');
+    btn.textContent='Eliminar';
+    btn.className='delete-btn';
+    btn.onclick=()=>eliminarMulta(index);
+    row.children[5].appendChild(btn);
+
+    tabla.appendChild(row);
+
+    if(!totales[m.persona]) totales[m.persona]=0;
+    if(!pendientes[m.persona]) pendientes[m.persona]=0;
+
+    totales[m.persona]+=m.monto;
+    totalGeneral+=m.monto;
+
+    if(!m.pagado){
+      pendientes[m.persona]+=m.monto;
+      totalPendienteGeneral+=m.monto;
+    }
+  });
+
+  let resumen='<h3>Total por persona:</h3>';
+  for(let p in totales){ resumen+=`${p}: S/ ${totales[p]}<br>`; }
+
+  resumen+='<h3>Deuda pendiente por persona:</h3>';
+  for(let p in pendientes){ resumen+=`${p}: S/ ${pendientes[p]}<br>`; }
+
+  document.getElementById('totalesPersonas').innerHTML=resumen;
+  document.getElementById('totalGeneral').innerHTML=`Total general: S/ ${totalGeneral}<br>Total pendiente: S/ ${totalPendienteGeneral}`;
+}
+
+mostrarTabla();
+</script>
+
+</body>
+</html>
+
